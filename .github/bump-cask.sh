@@ -2,6 +2,8 @@
 # Bumps a cask to the latest upstream release.
 # Usage: bump-cask.sh <cask-token> github <owner/repo> <asset-name>
 #        ("{version}" in the asset name stands for the release version)
+#        bump-cask.sh <cask-token> github-archive <owner/repo>
+#        (the source tarball of the latest release's tag)
 #        bump-cask.sh <cask-token> verfile <version-url> <download-url>
 # Requires GH_TOKEN (github source) and RUNNER_TEMP.
 set -euo pipefail
@@ -26,6 +28,12 @@ case $source in
     url=https://github.com/$repo/releases/download/$tag/$asset
     jq -e --arg a "$asset" '.assets[] | select(.name == $a)' <<<"$release" >/dev/null ||
       skip "$tag has no $asset yet"
+    ;;
+  github-archive)
+    repo=$3
+    tag=$(gh release view -R "$repo" --json tagName --jq .tagName)
+    version=${tag#v}
+    url=https://github.com/$repo/archive/refs/tags/$tag.tar.gz
     ;;
   verfile)
     url=$4

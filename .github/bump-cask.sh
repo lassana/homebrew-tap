@@ -5,6 +5,9 @@
 #        bump-cask.sh <cask-token> github-archive <owner/repo>
 #        (the source tarball of the latest release's tag)
 #        bump-cask.sh <cask-token> verfile <version-url> <download-url>
+#        bump-cask.sh <cask-token> index <listing-url> <file-name>
+#        ("{version}" in the file name stands for the version; the highest
+#        one linked from the directory listing wins)
 # Requires GH_TOKEN (github source) and RUNNER_TEMP.
 set -euo pipefail
 
@@ -40,13 +43,24 @@ case $source in
     version=$(curl -fsSL --retry 3 "$3" | head -c 64 | tr -d '[:space:]') ||
       skip "version file is unavailable"
     ;;
+  index)
+    prefix=${4%%\{version\}*} suffix=${4#*\{version\}}
+    page=$(curl -fsSL --retry 3 "$3") || skip "listing is unavailable"
+    version=$(grep -o 'href="[^"]*"' <<<"$page" | cut -d'"' -f2 |
+      while read -r name; do
+        [[ $name == "$prefix"*"$suffix" ]] || continue
+        name=${name#"$prefix"}
+        echo "${name%"$suffix"}"
+      done | sort -V | tail -n 1) || true
+    url=${3%/}/$prefix$version$suffix
+    ;;
   *)
     echo "::error::Unknown source: $source"
     exit 1
     ;;
 esac
 
-[[ $version =~ ^[0-9]+(\.[0-9]+)+$ ]] || skip "unexpected version '${version:0:32}'"
+[[ $version =~ ^[0-9]+(\.[0-9]+)*$ ]] || skip "unexpected version '${version:0:32}'"
 
 current=$(sed -n 's/^  version "\(.*\)"$/\1/p' "$cask")
 if [[ $version == "$current" ]]; then

@@ -1,0 +1,26 @@
+name: Bump kate@nightly
+
+on:
+  schedule:
+    # Every second day of the month (1st, 3rd, ..., 31st).
+    - cron: "27 3 */2 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: kate-nightly-bump
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Update cask to the latest build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          .github/bump-cask.sh kate@nightly index
+          https://cdn.kde.org/ci-builds/utilities/kate/master/macos-arm64/
+          "kate-master-{version}-macos-clang-arm64.dmg"

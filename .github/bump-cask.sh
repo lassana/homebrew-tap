@@ -2,6 +2,10 @@
 # Bumps a cask to the latest upstream release.
 # Usage: bump-cask.sh <cask-token> github <owner/repo> <asset-name>
 #        ("{version}" in the asset name stands for the release version)
+#        bump-cask.sh <cask-token> github-pre <owner/repo> <asset-name>
+#        (the newest release, pre-releases included; "{version}" in the asset
+#        name stands for the asset's own version, and the cask version is
+#        "<asset version>,<tag without the v>")
 #        bump-cask.sh <cask-token> github-archive <owner/repo>
 #        (the source tarball of the latest release's tag)
 #        bump-cask.sh <cask-token> verfile <version-url> <download-url>
@@ -34,6 +38,22 @@ case $source in
     url=https://github.com/$repo/releases/download/$tag/$asset
     jq -e --arg a "$asset" '.assets[] | select(.name == $a)' <<<"$release" >/dev/null ||
       skip "$tag has no $asset yet"
+    ;;
+  github-pre)
+    repo=$3
+    release=$(gh api "repos/$repo/releases" \
+      --jq 'map(select(.draft | not)) | max_by(.published_at) // empty')
+    [[ -n $release ]] || skip "$repo has no releases yet"
+    tag=$(jq -r .tag_name <<<"$release")
+    prefix=${4%%\{version\}*} suffix=${4#*\{version\}}
+    # Of several matching assets, the shortest name is the plain build.
+    asset=$(jq -r --arg p "$prefix" --arg s "$suffix" '
+      [.assets[].name | select(startswith($p) and endswith($s))]
+      | sort_by(length) | first // empty' <<<"$release")
+    [[ -n $asset ]] || skip "$tag has no $4 yet"
+    version=${asset#"$prefix"}
+    version=${version%"$suffix"},${tag#v}
+    url=https://github.com/$repo/releases/download/$tag/$asset
     ;;
   github-archive)
     repo=$3
@@ -69,7 +89,8 @@ case $source in
     ;;
 esac
 
-[[ $version =~ ^[0-9]+(\.[0-9]+)*$ ]] || skip "unexpected version '${version:0:32}'"
+[[ $version =~ ^[0-9]+(\.[0-9]+)*([a-z]+[0-9]+)?(,[0-9A-Za-z.-]+)?$ ]] ||
+  skip "unexpected version '${version:0:32}'"
 
 current=$(sed -n 's/^  version "\(.*\)"$/\1/p' "$cask")
 if [[ $version == "$current" ]]; then

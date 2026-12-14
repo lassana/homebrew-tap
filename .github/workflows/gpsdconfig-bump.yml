@@ -1,0 +1,25 @@
+name: Bump gpsdconfig
+
+on:
+  schedule:
+    - cron: "37 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: gpsdconfig-bump
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Update cask to the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          .github/bump-cask.sh gpsdconfig sparkle
+          https://www.whatroute.net/gpsdconfigappcast.xml
+          "https://www.whatroute.net/software/gpsdconfig-{version}.zip"

@@ -8,6 +8,9 @@
 #        bump-cask.sh <cask-token> index <listing-url> <file-name>
 #        ("{version}" in the file name stands for the version; the highest
 #        one linked from the directory listing wins)
+#        bump-cask.sh <cask-token> sparkle <appcast-url> <download-url>
+#        ("{version}" in the download URL stands for the version; the highest
+#        short version string in the appcast wins)
 # Requires GH_TOKEN (github source) and RUNNER_TEMP.
 set -euo pipefail
 
@@ -54,6 +57,12 @@ case $source in
       done | sort -V | tail -n 1) || true
     url=${3%/}/$prefix$version$suffix
     ;;
+  sparkle)
+    feed=$(curl -fsSL --retry 3 "$3") || skip "appcast is unavailable"
+    version=$(grep -o '<sparkle:shortVersionString>[^<]*' <<<"$feed" |
+      cut -d'>' -f2 | sort -V | tail -n 1) || true
+    url=${4//\{version\}/$version}
+    ;;
   *)
     echo "::error::Unknown source: $source"
     exit 1
@@ -73,6 +82,10 @@ curl -fsSL --retry 3 -o "$file" "$url" || skip "download failed"
 # A disk image ends with a 512-byte trailer that starts with "koly".
 if [[ $url == *.dmg && $(tail -c 512 "$file" | head -c 4) != koly ]]; then
   skip "download is not a disk image"
+fi
+# A zip archive starts with "PK".
+if [[ $url == *.zip && $(head -c 2 "$file") != PK ]]; then
+  skip "download is not a zip archive"
 fi
 sha=$(sha256sum "$file" | cut -d' ' -f1)
 

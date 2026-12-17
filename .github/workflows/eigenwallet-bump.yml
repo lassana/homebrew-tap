@@ -1,0 +1,24 @@
+name: Bump eigenwallet
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: eigenwallet-bump
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Update cask to the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          .github/bump-cask.sh eigenwallet github eigenwallet/core
+          "eigenwallet_{version}_aarch64.dmg"

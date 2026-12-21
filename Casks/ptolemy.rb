@@ -1,7 +1,7 @@
 cask "ptolemy" do
   # The asset's version and the tag it is released under (1.0b6 and v1.0-beta6).
-  version "1.0b6,1.0-beta6"
-  sha256 "34de737160951cc617fea0c262a83822344390d81ee542d4812e9c6f6096b413"
+  version "1.0,1.0-gold"
+  sha256 "4a5e960348726979f25b3178efcad46601ced64723ffe1a7b3c6dfd10c0ae7a9"
 
   url "https://github.com/dadanobel/ptolemy/releases/download/v#{version.csv.second}/Ptolemy-#{version.csv.first}.zip"
   name "Ptolemy"

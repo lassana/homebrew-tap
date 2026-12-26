@@ -2,6 +2,9 @@
 # Bumps a cask to the latest upstream release.
 # Usage: bump-cask.sh <cask-token> github <owner/repo> <asset-name>
 #        ("{version}" in the asset name stands for the release version)
+#        bump-cask.sh <cask-token> github-multi <owner/repo> <asset-name>
+#        (the newest release that has the asset, for a repository that also
+#        releases other products; "{version}" as above)
 #        bump-cask.sh <cask-token> github-pre <owner/repo> <asset-name>
 #        (the newest release, pre-releases included; "{version}" in the asset
 #        name stands for the asset's own version, and the cask version is
@@ -38,6 +41,19 @@ case $source in
     url=https://github.com/$repo/releases/download/$tag/$asset
     jq -e --arg a "$asset" '.assets[] | select(.name == $a)' <<<"$release" >/dev/null ||
       skip "$tag has no $asset yet"
+    ;;
+  github-multi)
+    repo=$3
+    releases=$(gh api "repos/$repo/releases?per_page=50")
+    tag=$(jq -r --arg a "$4" '
+      map(select((.draft or .prerelease) | not)) | sort_by(.published_at) | reverse
+      | map(select((.tag_name | ltrimstr("v")) as $v
+          | ($a | split("{version}") | join($v)) as $name
+          | any(.assets[]; .name == $name)))
+      | first.tag_name // empty' <<<"$releases")
+    [[ -n $tag ]] || skip "$repo has no release with $4 yet"
+    version=${tag#v}
+    url=https://github.com/$repo/releases/download/$tag/${4//\{version\}/$version}
     ;;
   github-pre)
     repo=$3

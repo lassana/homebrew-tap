@@ -1,6 +1,6 @@
 cask "kate@nightly" do
-  version "13276"
-  sha256 "8bb26f3123222285c79d936549798b27d1700e90275ed86028b3bee1ad847f95"
+  version "13291"
+  sha256 "1ffb275e8dcf266558998fd7a7c32f80ab34189a0a3dd4feacbe6019c06957af"
 
   # Upstream only keeps the latest build, so this URL stops working as soon as
   # a newer one is published and until the cask is bumped.

@@ -1,6 +1,6 @@
 cask "hiddify" do
-  version "5.9.15"
-  sha256 "5d095a63af1130535f3f2dc50342242df2c2ea5bc153151c8ef79923cc6cbd3f"
+  version "6.4.0"
+  sha256 "b2d8536fc79d781a5a833831f0c3a9ed13aabd3847f3ce86d02656361833cf47"
 
   url "https://github.com/hiddify/hiddify-app/releases/download/v#{version}/Hiddify-MacOS.dmg"
   name "Hiddify"
